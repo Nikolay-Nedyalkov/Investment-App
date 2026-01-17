@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Stock Details</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* 1. DEFINE VARIABLES */
+        :root {
+            --bg-color: #eef2f5;
+            --container-bg: #fafafa;
+            --text-color: #333333;
+            --secondary-text: #666666;
+            --border-color: #e0e0e0;
+            --info-box-bg: #f8f9fa;
+            --input-bg: #ffffff;
+            --input-border: #ced4da;
+            --buy-section-bg: #e9ecef;
+        }
+
+        /* 2. DARK MODE */
+        body.dark-mode {
+            --bg-color: #212529;
+            --container-bg: #2c3034;
+            --text-color: #f8f9fa;
+            --secondary-text: #adb5bd;
+            --border-color: #495057;
+            --info-box-bg: #343a40;
+            --input-bg: #343a40;
+            --input-border: #495057;
+            --buy-section-bg: #32383e;
+        }
+
+        body { font-family: sans-serif; padding: 20px; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; }
+        .container { max-width: 900px; margin: 0 auto; background: var(--container-bg); padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        .header { border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .ticker-badge { background: #007bff; color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.8em; vertical-align: middle; }
+        .price-display { font-size: 2.5em; font-weight: bold; color: #28a745; margin: 10px 0; }
+        
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .info-box { background: var(--info-box-bg); padding: 15px; border-radius: 5px; border: 1px solid var(--border-color); }
+        .label { font-weight: bold; color: var(--secondary-text); display: block; margin-bottom: 5px; }
+        
+        .buy-section { background: var(--buy-section-bg); padding: 20px; border-radius: 8px; text-align: center; margin-top: 20px; border: 1px solid var(--border-color); }
+        
+        input[type="number"] { 
+            padding: 10px; width: 100px; 
+            background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-color); 
+            border-radius: 5px; margin-right: 10px; 
+        }
+        
+        .btn-buy { padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 1.1em; transition: opacity 0.2s; }
+        .btn-buy:hover { opacity: 0.9; }
+
+        .back-link { display: block; margin-top: 20px; color: #007bff; text-decoration: none; }
+        body.dark-mode .back-link { color: #6ea8fe; }
+        .back-link:hover { text-decoration: underline; }
+        
+        .chart-wrapper { position: relative; height: 300px; width: 100%; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>
+            <span th:text="${stock.name}">Apple Inc.</span> 
+            <span class="ticker-badge" th:text="${stock.ticker}">AAPL</span>
+        </h1>
+        <div class="price-display" id="live-price" th:text="${'$' + stock.price}">$175.00</div>
+    </div>
+
+    <div class="chart-wrapper">
+        <canvas id="priceChart"></canvas>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-box">
+            <span class="label">Sector</span>
+            <span th:text="${stock.sector}">Technology</span>
+        </div>
+        <div class="info-box">
+            <span class="label">Description</span>
+            <span th:text="${stock.description}">Tech company...</span>
+        </div>
+    </div>
+
+    <div class="buy-section">
+        <h3>Trade <span th:text="${stock.ticker}">AAPL</span></h3>
+        <form th:action="@{/buy}" method="POST">
+            <input type="hidden" name="ticker" th:value="${stock.ticker}" />
+            <label>Quantity:</label>
+            <input type="number" name="quantity" min="1" value="1" required />
+            <button type="submit" class="btn-buy">Buy Shares</button>
+        </form>
+    </div>
+
+    <a href="/market" class="back-link">← Back to Market</a>
+</div>
+
+<script th:inline="javascript">
+    // --- SYNC THEME FROM DASHBOARD ---
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+        Chart.defaults.color = '#e0e0e0'; 
+        Chart.defaults.borderColor = '#444';
+    } else {
+        Chart.defaults.color = '#666';
+        Chart.defaults.borderColor = '#ddd';
+    }
+
+    /*<![CDATA[*/
+    var currentTicker = /*[[${stock.ticker}]]*/ 'AAPL';
+    var startPrice = /*[[${stock.price}]]*/ 100.00;
+
+    var ctx = document.getElementById('priceChart').getContext('2d');
+    var historyData = [];
+    var labels = [];
+    var tempPrice = startPrice;
+    
+    for (var i = 20; i >= 0; i--) {
+        labels.push(i + "m ago");
+        var fluctuation = (Math.random() - 0.5) * 2; 
+        tempPrice = tempPrice - fluctuation; 
+        historyData.unshift(tempPrice);
+    }
+    historyData[20] = startPrice; 
+
+    var priceChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Price History (Simulated)',
+                data: historyData,
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { intersect: false, mode: 'index' },
+            scales: { 
+                y: { 
+                    beginAtZero: false,
+                    ticks: { callback: function(value) { return '$' + value.toFixed(2); } },
+                    grid: { color: document.body.classList.contains('dark-mode') ? '#444' : '#ddd' }
+                },
+                x: {
+                    grid: { color: document.body.classList.contains('dark-mode') ? '#444' : '#ddd' }
+                }
+            }
+        }
+    });
+
+    function updatePrice() {
+        fetch('/api/prices')
+            .then(response => response.json())
+            .then(data => {
+                var stock = data.find(s => s.ticker === currentTicker);
+                if (stock) {
+                    document.getElementById('live-price').innerText = '$' + stock.price.toFixed(2);
+                    priceChart.data.datasets[0].data.shift();
+                    priceChart.data.datasets[0].data.push(stock.price);
+                    priceChart.update('none');
+                }
+            });
+    }
+    setInterval(updatePrice, 2000);
+    /*]]>*/
+</script>
+
+</body>
+</html>

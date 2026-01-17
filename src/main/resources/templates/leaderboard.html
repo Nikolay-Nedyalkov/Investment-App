@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Leaderboard</title>
+    <style>
+        /* 1. DEFINE COLOR VARIABLES (Default = Light Mode) */
+        :root {
+            --bg-color: #eef2f5;
+            --container-bg: #fafafa;
+            --text-color: #333333;
+            --secondary-text: #666666;
+            --border-color: #e0e0e0;
+            --table-header-bg: #343a40;
+            --table-header-text: #ffffff;
+            --table-row-hover: #f1f1f1;
+            --gold: #ffd700;
+            --silver: #c0c0c0;
+            --bronze: #cd7f32;
+        }
+
+        /* 2. DARK MODE OVERRIDES */
+        body.dark-mode {
+            --bg-color: #212529;
+            --container-bg: #2c3034;
+            --text-color: #f8f9fa;
+            --secondary-text: #adb5bd;
+            --border-color: #495057;
+            --table-header-bg: #343a40;
+            --table-header-text: #f8f9fa;
+            --table-row-hover: #32383e;
+        }
+
+        body { font-family: sans-serif; padding: 20px; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; }
+        .container { max-width: 800px; margin: 0 auto; background: var(--container-bg); padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        .header { border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; text-align: center; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--table-header-bg); color: var(--table-header-text); }
+        tr:hover { background-color: var(--table-row-hover); }
+        
+        .rank-1 { color: var(--gold); font-weight: bold; font-size: 1.2em; }
+        .rank-2 { color: var(--silver); font-weight: bold; font-size: 1.1em; }
+        .rank-3 { color: var(--bronze); font-weight: bold; font-size: 1.1em; }
+        
+        .net-worth { font-weight: bold; color: #28a745; }
+        
+        .back-link { display: block; margin-top: 20px; text-align: center; color: #007bff; text-decoration: none; }
+        body.dark-mode .back-link { color: #6ea8fe; }
+        .back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🏆 Top Traders</h1>
+        <p style="color: var(--secondary-text);">Ranked by Total Net Worth (Cash + Stocks)</p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th width="15%">Rank</th>
+                <th>User</th>
+                <th>Net Worth</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="entry, iterStat : ${leaderboard}">
+                <td>
+                    <!-- Gold/Silver/Bronze Logic -->
+                    <span th:if="${iterStat.index == 0}" class="rank-1">🥇 1st</span>
+                    <span th:if="${iterStat.index == 1}" class="rank-2">🥈 2nd</span>
+                    <span th:if="${iterStat.index == 2}" class="rank-3">🥉 3rd</span>
+                    <span th:if="${iterStat.index > 2}" th:text="${iterStat.count}">4</span>
+                </td>
+                
+                <td th:text="${entry.fullName}">User Name</td>
+                
+                <td class="net-worth" th:text="${'$' + #numbers.formatDecimal(entry.netWorth, 1, 'COMMA', 2, 'POINT')}">$10,000.00</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a th:href="@{/}" class="back-link">← Back to Dashboard</a>
+</div>
+
+<script>
+    // --- SYNC THEME FROM DASHBOARD ---
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+</script>
+
+</body>
+</html>

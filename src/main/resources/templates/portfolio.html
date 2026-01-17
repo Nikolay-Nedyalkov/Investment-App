@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>User Portfolio</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f0f2f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .balance { font-size: 1.5em; color: #28a745; font-weight: bold; }
+        
+        /* Cards */
+        .card { background: #fff; border: 1px solid #ddd; padding: 15px; margin-top: 20px; border-radius: 8px; }
+        
+        /* Forms */
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; margin-right: 5px; }
+        button { padding: 8px 15px; border: none; cursor: pointer; border-radius: 4px; color: white; font-weight: bold; }
+        .btn-buy { background: #007bff; }
+        .btn-sell { background: #dc3545; }
+        .btn-buy:hover { background: #0056b3; }
+        .btn-sell:hover { background: #a71d2a; }
+
+        /* Tables */
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; vertical-align: middle; }
+        th { background-color: #f8f9fa; }
+        
+        /* Alerts */
+        .alert-success { background: #d4edda; color: #155724; padding: 10px; margin-bottom: 20px; border-radius: 5px; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 20px; border-radius: 5px; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ALERTS -->
+    <div th:if="${success}" class="alert-success"><span th:text="${success}"></span></div>
+    <div th:if="${error}" class="alert-error"><span th:text="${error}"></span></div>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div>
+            <h1>Portfolio: <span th:text="${user.fullName}">Name</span></h1>
+            <p th:text="${user.email}">email@example.com</p>
+        </div>
+        <div class="balance">
+            Cash: $<span th:text="${user.cashBalance}">0.00</span>
+        </div>
+    </div>
+
+    <!-- BUY FORM -->
+    <div class="card">
+        <h3>Buy Stock</h3>
+        <form action="/buy" method="POST" style="display: flex; align-items: center;">
+            <input type="hidden" name="userId" th:value="${user.id}" />
+            <input type="text" name="ticker" placeholder="Ticker (e.g. AAPL)" required style="width: 120px;" />
+            <input type="number" name="quantity" placeholder="Qty" min="1" required style="width: 80px;" />
+            <input type="number" name="price" placeholder="Price ($)" step="0.01" required style="width: 100px;" />
+            <button type="submit" class="btn-buy">Buy Stock</button>
+        </form>
+    </div>
+
+    <!-- HOLDINGS TABLE -->
+    <h3>Your Holdings</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Ticker</th>
+                <th>Qty Owned</th>
+                <th>Avg Cost</th>
+                <th>Total Value</th>
+                <th>Action</th> <!-- Sell Column -->
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="inv : ${investments}">
+                <td th:text="${inv.ticker}" style="font-weight: bold;">AAPL</td>
+                <td th:text="${inv.quantity}">10</td>
+                <td th:text="${'$' + inv.price}">$150.00</td>
+                <td th:text="${'$' + (inv.price * inv.quantity)}">$1500.00</td>
+                <td>
+                    <!-- SELL FORM (Unique for each row) -->
+                    <form action="/sell" method="POST" style="display: flex; align-items: center;">
+                        <input type="hidden" name="userId" th:value="${user.id}" />
+                        <input type="hidden" name="ticker" th:value="${inv.ticker}" />
+                        
+                        <!-- Sell inputs -->
+                        <input type="number" name="quantity" placeholder="Qty" min="1" th:max="${inv.quantity}" required style="width: 70px;" />
+                        <input type="number" name="price" placeholder="Sell Price" step="0.01" required style="width: 90px;" />
+                        
+                        <button type="submit" class="btn-sell">Sell</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="/" style="display: block; margin-top: 20px;">← Back to User List</a>
+</div>
+
+</body>
+</html>

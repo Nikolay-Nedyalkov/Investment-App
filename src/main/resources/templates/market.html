@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Live Market Prices</title>
+    <style>
+        /* 1. DEFINE VARIABLES */
+        :root {
+            --bg-color: #eef2f5;
+            --container-bg: #fafafa;
+            --text-color: #333333;
+            --secondary-text: #666666;
+            --border-color: #e0e0e0;
+            --table-header-bg: #343a40;
+            --table-header-text: #ffffff;
+            --table-row-hover: #f1f1f1;
+            --input-bg: #f8f9fa;
+            --input-border: #ced4da;
+        }
+
+        /* 2. DARK MODE */
+        body.dark-mode {
+            --bg-color: #212529;
+            --container-bg: #2c3034;
+            --text-color: #f8f9fa;
+            --secondary-text: #adb5bd;
+            --border-color: #495057;
+            --table-header-bg: #343a40;
+            --table-header-text: #f8f9fa;
+            --table-row-hover: #32383e;
+            --input-bg: #343a40;
+            --input-border: #495057;
+        }
+
+        body { font-family: sans-serif; padding: 20px; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; }
+        .container { max-width: 1000px; margin: 0 auto; background: var(--container-bg); padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        h1 { border-bottom: 2px solid var(--border-color); padding-bottom: 10px; }
+        p { color: var(--secondary-text); }
+        
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        th { background-color: var(--table-header-bg); color: var(--table-header-text); }
+        tr:hover { background-color: var(--table-row-hover); }
+        
+        form { margin: 0; display: inline-block; }
+        input[type="number"] { 
+            width: 70px; padding: 5px; 
+            border: 1px solid var(--input-border); border-radius: 3px; margin-right: 5px; 
+            background-color: var(--input-bg); color: var(--text-color); 
+        }
+        
+        .btn-buy { background: #28a745; color: white; padding: 6px 10px; border: none; cursor: pointer; border-radius: 3px; font-weight: bold; transition: opacity 0.2s; }
+        .btn-buy:hover { opacity: 0.9; }
+        
+        .back-link { display: inline-block; margin-top: 20px; color: #007bff; text-decoration: none; }
+        body.dark-mode .back-link { color: #6ea8fe; }
+        .back-link:hover { text-decoration: underline; }
+        
+        .refresh-link { background: #007bff; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; margin-left: 10px; font-size: 0.8em; }
+        .refresh-link:hover { opacity: 0.9; }
+        
+        .ticker-link { font-weight: bold; color: #007bff; text-decoration: none; font-size: 1.1em; }
+        body.dark-mode .ticker-link { color: #6ea8fe; }
+        .ticker-link:hover { text-decoration: underline; }
+        
+        .market-header { display: flex; justify-content: space-between; align-items: center; }
+        .live-indicator { color: #28a745; font-weight: bold; font-size: 0.9em; display: flex; align-items: center; gap: 5px; }
+        .dot { height: 10px; width: 10px; background-color: #28a745; border-radius: 50%; display: inline-block; animation: blink 2s infinite; }
+        
+        /* STAR STYLES */
+        .star-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; color: #ccc; transition: color 0.2s; padding: 0; line-height: 1; }
+        /* In dark mode, make inactive stars darker gray */
+        body.dark-mode .star-btn { color: #555; }
+        /* Active (Starred) is always Gold */
+        .star-btn.active { color: #ffc107 !important; } 
+        .star-btn:hover { transform: scale(1.2); color: #ffc107; }
+        
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="market-header">
+        <h1>Live Market Prices</h1>
+        <div style="display: flex; align-items: center;">
+            <div class="live-indicator"><span class="dot"></span> Live Feed</div>
+            <a th:href="@{/market}" class="refresh-link">Refresh 🔄</a>
+        </div>
+    </div>
+
+    <p>Prices update automatically every 2 seconds. Click a ticker for details.</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;"></th> <!-- STAR COLUMN HEADER -->
+                <th>Ticker</th>
+                <th>Company Name</th>
+                <th>Current Price</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="stock : ${stocks}">
+                <!-- STAR BUTTON COLUMN -->
+                <td style="text-align: center;">
+                    <form th:action="@{/watchlist/toggle}" method="POST" style="margin:0;">
+                        <input type="hidden" name="ticker" th:value="${stock.ticker}" />
+                        <!-- FIX: Use #sets.contains on the simplified ticker set -->
+                        <button type="submit" class="star-btn" 
+                                th:classappend="${#sets.contains(watchlistTickers, stock.ticker)} ? 'active' : ''"
+                                title="Add/Remove from Watchlist">
+                            ★
+                        </button>
+                    </form>
+                </td>
+
+                <td>
+                    <a th:href="@{/market/{ticker}(ticker=${stock.ticker})}" class="ticker-link" th:text="${stock.ticker}">AAPL</a>
+                </td>
+                <td th:text="${stock.name}">Apple Inc.</td>
+                <td th:id="'price-' + ${stock.ticker}" th:text="${'$' + stock.price}" th:data-val="${stock.price}">$170.00</td>
+                <td>
+                    <form th:action="@{/buy}" method="POST" style="display: flex; align-items: center;">
+                        <input type="hidden" name="ticker" th:value="${stock.ticker}" />
+                        <input type="number" name="quantity" placeholder="Qty" min="1" required />
+                        <button type="submit" class="btn-buy">Buy</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a th:href="@{/}" class="back-link">← Back to Dashboard</a>
+</div>
+
+<script>
+    // --- SYNC THEME FROM DASHBOARD ---
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+
+    var previousPrices = {};
+
+    function fetchPrices() {
+        fetch('/api/prices')
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(stock => {
+                    var element = document.getElementById('price-' + stock.ticker);
+                    if (element) {
+                        var newPrice = stock.price;
+                        var oldPrice = previousPrices[stock.ticker] || parseFloat(element.getAttribute('data-val'));
+
+                        var color = document.body.classList.contains('dark-mode') ? "#e0e0e0" : "#333";
+                        if (newPrice > oldPrice) color = "#28a745"; 
+                        else if (newPrice < oldPrice) color = "#dc3545"; 
+
+                        element.innerText = '$' + newPrice.toFixed(2);
+                        
+                        if (newPrice !== oldPrice) {
+                            element.style.transition = "color 0.5s";
+                            element.style.color = color;
+                            element.style.fontWeight = "bold";
+                            setTimeout(() => { 
+                                element.style.color = document.body.classList.contains('dark-mode') ? "#e0e0e0" : "#333"; 
+                                element.style.fontWeight = "normal"; 
+                            }, 1000);
+                        }
+                        previousPrices[stock.ticker] = newPrice;
+                    }
+                });
+            })
+            .catch(error => console.error('Error fetching prices:', error));
+    }
+
+    setInterval(fetchPrices, 2000);
+</script>
+
+</body>
+</html>

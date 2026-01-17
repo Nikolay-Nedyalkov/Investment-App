@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Transaction History</title>
+    <style>
+        /* 1. DEFINE VARIABLES */
+        :root {
+            --bg-color: #eef2f5;
+            --container-bg: #fafafa;
+            --text-color: #333333;
+            --secondary-text: #666666;
+            --border-color: #e0e0e0;
+            --table-header-bg: #343a40;
+            --table-header-text: #ffffff;
+            --table-row-hover: #f1f1f1;
+        }
+
+        /* 2. DARK MODE */
+        body.dark-mode {
+            --bg-color: #212529;
+            --container-bg: #2c3034;
+            --text-color: #f8f9fa;
+            --secondary-text: #adb5bd;
+            --border-color: #495057;
+            --table-header-bg: #343a40;
+            --table-header-text: #f8f9fa;
+            --table-row-hover: #32383e;
+        }
+
+        body { font-family: sans-serif; padding: 20px; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; }
+        .container { max-width: 1200px; margin: 0 auto; background: var(--container-bg); padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header { border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;}
+        
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        th { background-color: var(--table-header-bg); color: var(--table-header-text); }
+        tr:hover { background-color: var(--table-row-hover); }
+        
+        .buy { color: #28a745; font-weight: bold; }
+        .sell { color: #dc3545; font-weight: bold; }
+        .deposit { color: #17a2b8; font-weight: bold; }
+        .withdraw { color: #ffc107; font-weight: bold; }
+        
+        .back-link { display: inline-block; margin-top: 20px; color: #007bff; text-decoration: none; }
+        body.dark-mode .back-link { color: #6ea8fe; }
+        .back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Transaction History</h1>
+            <p style="color: var(--secondary-text);">Complete audit trail of all account activity.</p>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date / Time</th>
+                <th>Type</th>
+                <th>Ticker</th>
+                <th>Quantity</th>
+                <th>Price/Amount</th>
+                <th>Total Value</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="tx : ${transactions}">
+                <td th:text="${#temporals.format(tx.timestamp, 'yyyy-MM-dd HH:mm:ss')}">2025-11-18 10:30:00</td>
+                <td>
+                    <span th:if="${tx.type == 'BUY'}" class="buy">BUY</span>
+                    <span th:if="${tx.type == 'SELL'}" class="sell">SELL</span>
+                    <span th:if="${tx.type == 'DEPOSIT'}" class="deposit">DEPOSIT</span>
+                    <span th:if="${tx.type == 'WITHDRAW'}" class="withdraw">WITHDRAW</span>
+                </td>
+                <td th:text="${tx.ticker}">AAPL</td>
+                <td th:text="${tx.quantity}">10</td>
+                <td th:text="${'$' + #numbers.formatDecimal(tx.price, 1, 'COMMA', 2, 'POINT')}">$170.00</td>
+                <td th:text="${'$' + #numbers.formatDecimal(tx.price * tx.quantity, 1, 'COMMA', 2, 'POINT')}">$1700.00</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a th:href="@{/}" class="back-link">← Back to Dashboard</a>
+</div>
+
+<script>
+    // --- SYNC THEME FROM DASHBOARD ---
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+</script>
+
+</body>
+</html>
